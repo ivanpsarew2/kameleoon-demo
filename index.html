@@ -104,7 +104,8 @@
     .error { color: var(--error); font-size: .9rem; }
 
     /* ========= Post composer ========= */
-    .composer { position: sticky; top: 84px; }
+    .sidebar { display: grid; gap: 16px; align-content: start; }
+    .composer { position: static; }
     .composer__actions { display: flex; gap: 10px; justify-content: flex-end; }
 
     /* ========= Post list ========= */
@@ -132,6 +133,111 @@
 
     /* ========= Empty state ========= */
     .empty { text-align: center; color: var(--text-secondary); padding: 30px 0; }
+
+    /* ========= Test popups & states ========= */
+    .state-lab { overflow: visible; }
+    .state-lab .card__content { display: grid; gap: 16px; white-space: normal; }
+    .state-group { display: grid; gap: 10px; }
+    .state-group__title { margin: 0; color: var(--text); font-size: .95rem; font-weight: 700; }
+    .state-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .select {
+      width: 100%;
+      appearance: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: var(--text);
+      font: inherit;
+      outline: none;
+      transition: border .2s ease, box-shadow .2s ease;
+    }
+    .select:focus { border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(0,188,212,.15); }
+    .mini-status {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 10px; border-radius: 999px;
+      background: #eef8f7; color: var(--primary-dark);
+      font-size: .85rem; font-weight: 700;
+    }
+    .btn:disabled {
+      cursor: not-allowed; background: #d6dddd; color: #7d8b91;
+      box-shadow: none;
+    }
+
+    .hover-tip { position: relative; }
+    .css-tooltip,
+    .js-tooltip {
+      position: absolute;
+      z-index: 50;
+      max-width: 240px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: #1a1f24;
+      color: #fff;
+      font-size: .82rem;
+      line-height: 1.35;
+      box-shadow: 0 10px 24px rgba(0,0,0,.22);
+    }
+    .css-tooltip {
+      left: 50%; bottom: calc(100% + 10px);
+      transform: translateX(-50%) translateY(4px);
+      opacity: 0; pointer-events: none;
+      transition: opacity .18s ease, transform .18s ease;
+      width: max-content;
+    }
+    .hover-tip:hover .css-tooltip,
+    .hover-tip:focus-within .css-tooltip {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .js-tooltip { position: fixed; opacity: 0; pointer-events: none; transition: opacity .12s ease; }
+    .js-tooltip.is-visible { opacity: 1; }
+
+    .css-toggle { accent-color: var(--primary); }
+    .css-reveal {
+      display: none;
+      padding: 12px;
+      border: 1px dashed var(--secondary);
+      border-radius: 12px;
+      background: #f0fbfd;
+      color: var(--text-secondary);
+    }
+    .state-group:has(.css-toggle:checked) .css-reveal { display: block; }
+
+    .popover-wrap { position: relative; }
+    .demo-popover {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 10px);
+      width: min(320px, 88vw);
+      z-index: 40;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: 0 16px 40px rgba(0,0,0,.18);
+    }
+    .demo-popover[hidden] { display: none; }
+    .demo-popover__title { margin: 0 0 8px; font-size: 1rem; color: var(--text); }
+    .demo-popover__text { margin: 0 0 12px; color: var(--text-secondary); font-size: .9rem; }
+
+    .native-dialog {
+      width: min(460px, calc(100vw - 32px));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0;
+      color: var(--text);
+      box-shadow: 0 24px 70px rgba(0,0,0,.28);
+    }
+    .native-dialog::backdrop { background: rgba(26,31,36,.48); }
+    .native-dialog__body { padding: 18px 20px 20px; display: grid; gap: 14px; }
+    .native-dialog__header { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+    .native-dialog__title { margin: 0; font-size: 1.2rem; }
+    .native-dialog__actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+    @media (max-width: 900px) {
+      .demo-popover { left: 0; right: auto; }
+    }
   </style>
 </head>
 <script type="text/javascript">
@@ -187,34 +293,102 @@
       <div class="empty" id="emptyState" hidden>Пока нет постов. Добавьте первый →</div>
     </section>
 
-    <!-- Создание поста -->
-    <aside class="card composer" aria-labelledby="composerTitle">
-      <div class="card__header">
-        <h2 class="card__title" id="composerTitle">Новый пост</h2>
-        <p class="card__subtitle">Поделитесь мыслями. Картинка — по желанию.</p>
-      </div>
-      <div class="card__content">
-        <form id="postForm">
-          <div class="field">
-            <label class="label" for="title">Заголовок</label>
-            <input class="input" id="title" name="title" required maxlength="160" placeholder="Например: Почему я люблю JS" />
+    <aside class="sidebar">
+      <!-- Создание поста -->
+      <section class="card composer" aria-labelledby="composerTitle">
+        <div class="card__header">
+          <h2 class="card__title" id="composerTitle">Новый пост</h2>
+          <p class="card__subtitle">Поделитесь мыслями. Картинка — по желанию.</p>
+        </div>
+        <div class="card__content">
+          <form id="postForm">
+            <div class="field">
+              <label class="label" for="title">Заголовок</label>
+              <input class="input" id="title" name="title" required maxlength="160" placeholder="Например: Почему я люблю JS" />
+            </div>
+            <div class="field">
+              <label class="label" for="content">Текст</label>
+              <textarea class="textarea" id="content" name="content" required placeholder="Основная мысль, абзацы, идеи..."></textarea>
+              <span class="hint">Поддерживаются переносы строк. Смайлики тоже 🙂</span>
+            </div>
+            <div class="field">
+              <label class="label" for="image">URL картинки (необязательно)</label>
+              <input class="input" id="image" name="image" placeholder="https://пример.сайт/image.jpg" />
+            </div>
+            <div class="composer__actions">
+              <button type="reset" class="btn btn--text">Очистить</button>
+              <button type="submit" class="btn">Опубликовать</button>
+            </div>
+            <p class="error" id="postError" hidden></p>
+          </form>
+        </div>
+      </section>
+
+      <!-- Тестовые попапы и состояния -->
+      <section class="card state-lab" aria-labelledby="stateLabTitle">
+        <div class="card__header">
+          <h2 class="card__title" id="stateLabTitle">Проверка попапов</h2>
+          <p class="card__subtitle">Разные состояния элементов для расширения.</p>
+        </div>
+        <div class="card__content">
+          <div class="state-group">
+            <label class="label" for="nativeSelect">Нативный select</label>
+            <select class="select" id="nativeSelect" name="nativeSelect">
+              <option value="draft">Черновик</option>
+              <option value="review">На проверке</option>
+              <option value="published">Опубликовано</option>
+              <option value="archived">Архивировано</option>
+            </select>
+            <span class="mini-status" id="selectStatus">Состояние: черновик</span>
           </div>
-          <div class="field">
-            <label class="label" for="content">Текст</label>
-            <textarea class="textarea" id="content" name="content" required placeholder="Основная мысль, абзацы, идеи..."></textarea>
-            <span class="hint">Поддерживаются переносы строк. Смайлики тоже 🙂</span>
+
+          <div class="state-group">
+            <h3 class="state-group__title">Тултипы</h3>
+            <div class="state-row">
+              <span class="hover-tip">
+                <button type="button" class="btn btn--text">CSS hover</button>
+                <span class="css-tooltip" role="tooltip">Появляется только стилями при hover/focus.</span>
+              </span>
+              <button type="button" class="btn btn--secondary" id="jsTooltipBtn" data-tooltip="Позиционируется скриптом и живет отдельным DOM-узлом.">JS tooltip</button>
+            </div>
           </div>
-          <div class="field">
-            <label class="label" for="image">URL картинки (необязательно)</label>
-            <input class="input" id="image" name="image" placeholder="https://пример.сайт/image.jpg" />
+
+          <div class="state-group">
+            <h3 class="state-group__title">Появление через CSS</h3>
+            <label class="state-row">
+              <input class="css-toggle" id="cssRevealToggle" type="checkbox" />
+              <span>Показать дополнительный блок</span>
+            </label>
+            <div class="css-reveal">
+              Этот блок меняет видимость без JS: селектор <code>:has(.css-toggle:checked)</code>.
+            </div>
           </div>
-          <div class="composer__actions">
-            <button type="reset" class="btn btn--text">Очистить</button>
-            <button type="submit" class="btn">Опубликовать</button>
+
+          <div class="state-group">
+            <h3 class="state-group__title">Окна</h3>
+            <div class="state-row popover-wrap">
+              <button type="button" class="btn" id="openDialogBtn">Нативный dialog</button>
+              <button type="button" class="btn btn--secondary" id="togglePopoverBtn" aria-expanded="false" aria-controls="demoPopover">Кастомный попап</button>
+              <div class="demo-popover" id="demoPopover" role="dialog" aria-label="Кастомный попап" hidden>
+                <h3 class="demo-popover__title">Кастомный попап</h3>
+                <p class="demo-popover__text">Панель открывается JS, закрывается кнопкой, кликом вне области или Escape.</p>
+                <div class="field">
+                  <label class="label" for="popoverMode">Режим</label>
+                  <select class="select" id="popoverMode">
+                    <option>Быстрый</option>
+                    <option>Подробный</option>
+                    <option>Тихий</option>
+                  </select>
+                </div>
+                <div class="state-row">
+                  <button type="button" class="btn btn--text" disabled>Disabled</button>
+                  <button type="button" class="btn" id="closePopoverBtn">Готово</button>
+                </div>
+              </div>
+            </div>
           </div>
-          <p class="error" id="postError" hidden></p>
-        </form>
-      </div>
+        </div>
+      </section>
     </aside>
   </main>
 
@@ -223,6 +397,35 @@
     <img class="lightbox__img" id="lightboxImg" alt="Просмотр" />
     <button class="btn lightbox__close" id="lightboxClose" aria-label="Закрыть">Закрыть</button>
   </div>
+
+  <!-- Нативное модальное окно -->
+  <dialog class="native-dialog" id="nativeDialog">
+    <form method="dialog" class="native-dialog__body">
+      <div class="native-dialog__header">
+        <div>
+          <h2 class="native-dialog__title">Нативный dialog</h2>
+          <p class="card__subtitle">Проверка backdrop, focus trap, формы и select внутри окна.</p>
+        </div>
+        <button class="btn btn--text" value="close" aria-label="Закрыть">Закрыть</button>
+      </div>
+      <div class="field">
+        <label class="label" for="dialogSelect">Состояние проверки</label>
+        <select class="select" id="dialogSelect">
+          <option>Нейтральное</option>
+          <option>Успешное</option>
+          <option>С ошибкой</option>
+        </select>
+      </div>
+      <label class="state-row">
+        <input class="css-toggle" type="checkbox" />
+        <span>Включить тестовый флаг</span>
+      </label>
+      <div class="native-dialog__actions">
+        <button class="btn btn--text" value="cancel">Отмена</button>
+        <button class="btn" value="confirm">Применить</button>
+      </div>
+    </form>
+  </dialog>
 
   <script>
     // ========= Утилиты хранения =========
@@ -500,6 +703,96 @@
       btn.appendChild(circle);
       setTimeout(() => circle.remove(), 600);
     }
+
+    // ========= Тестовые попапы и состояния =========
+    const nativeSelect = document.getElementById('nativeSelect');
+    const selectStatus = document.getElementById('selectStatus');
+    const selectLabels = {
+      draft: 'черновик',
+      review: 'на проверке',
+      published: 'опубликовано',
+      archived: 'архивировано',
+    };
+
+    nativeSelect.addEventListener('change', () => {
+      selectStatus.textContent = `Состояние: ${selectLabels[nativeSelect.value]}`;
+    });
+
+    const nativeDialog = document.getElementById('nativeDialog');
+    const openDialogBtn = document.getElementById('openDialogBtn');
+    openDialogBtn.addEventListener('click', (e) => {
+      ripple(openDialogBtn, e);
+      if (typeof nativeDialog.showModal === 'function') {
+        nativeDialog.showModal();
+      } else {
+        nativeDialog.setAttribute('open', '');
+      }
+    });
+
+    const togglePopoverBtn = document.getElementById('togglePopoverBtn');
+    const closePopoverBtn = document.getElementById('closePopoverBtn');
+    const demoPopover = document.getElementById('demoPopover');
+
+    function setPopoverOpen(isOpen) {
+      demoPopover.hidden = !isOpen;
+      togglePopoverBtn.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    togglePopoverBtn.addEventListener('click', (e) => {
+      ripple(togglePopoverBtn, e);
+      setPopoverOpen(demoPopover.hidden);
+    });
+
+    closePopoverBtn.addEventListener('click', (e) => {
+      ripple(closePopoverBtn, e);
+      setPopoverOpen(false);
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+      if (demoPopover.hidden) return;
+      if (demoPopover.contains(e.target) || togglePopoverBtn.contains(e.target)) return;
+      setPopoverOpen(false);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setPopoverOpen(false);
+    });
+
+    const jsTooltipBtn = document.getElementById('jsTooltipBtn');
+    const jsTooltip = document.createElement('div');
+    jsTooltip.className = 'js-tooltip';
+    jsTooltip.setAttribute('role', 'tooltip');
+    jsTooltip.textContent = jsTooltipBtn.dataset.tooltip;
+    document.body.appendChild(jsTooltip);
+
+    function positionJsTooltip() {
+      const rect = jsTooltipBtn.getBoundingClientRect();
+      const tipRect = jsTooltip.getBoundingClientRect();
+      const left = Math.min(
+        Math.max(12, rect.left + rect.width / 2 - tipRect.width / 2),
+        window.innerWidth - tipRect.width - 12
+      );
+      const top = Math.max(12, rect.top - tipRect.height - 10);
+      jsTooltip.style.left = left + 'px';
+      jsTooltip.style.top = top + 'px';
+    }
+
+    function showJsTooltip() {
+      jsTooltip.classList.add('is-visible');
+      positionJsTooltip();
+    }
+
+    function hideJsTooltip() {
+      jsTooltip.classList.remove('is-visible');
+    }
+
+    jsTooltipBtn.addEventListener('pointerenter', showJsTooltip);
+    jsTooltipBtn.addEventListener('focus', showJsTooltip);
+    jsTooltipBtn.addEventListener('pointerleave', hideJsTooltip);
+    jsTooltipBtn.addEventListener('blur', hideJsTooltip);
+    window.addEventListener('resize', () => {
+      if (jsTooltip.classList.contains('is-visible')) positionJsTooltip();
+    });
 
     // ========= Инициализация =========
     const initial = seedDemoIfEmpty();
