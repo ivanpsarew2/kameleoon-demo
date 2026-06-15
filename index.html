@@ -193,6 +193,67 @@
     .js-tooltip { position: fixed; opacity: 0; pointer-events: none; transition: opacity .12s ease; }
     .js-tooltip.is-visible { opacity: 1; }
 
+    .hover-popup-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .hover-popup-trigger { position: relative; display: inline-flex; }
+    .hover-popup {
+      width: min(280px, 82vw);
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--text-secondary);
+      box-shadow: 0 16px 40px rgba(0,0,0,.18);
+    }
+    .hover-popup__title {
+      display: block;
+      margin: 0 0 6px;
+      color: var(--text);
+      font-size: .98rem;
+      font-weight: 700;
+    }
+    .hover-popup__text { margin: 0; font-size: .9rem; }
+    .hover-popup__meta {
+      display: inline-flex;
+      margin-top: 10px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: #eef8f7;
+      color: var(--primary-dark);
+      font-size: .78rem;
+      font-weight: 700;
+    }
+    .css-hover-popup {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 12px);
+      z-index: 45;
+      transform: translateX(-50%) translateY(6px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+    }
+    .hover-popup-trigger:hover .css-hover-popup,
+    .hover-popup-trigger:focus-within .css-hover-popup {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+    .js-hover-popup {
+      position: fixed;
+      z-index: 60;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity .14s ease, transform .14s ease;
+    }
+    .js-hover-popup[hidden] { display: none; }
+    .js-hover-popup.is-visible { opacity: 1; transform: translateY(0); }
+
     .css-toggle { accent-color: var(--primary); }
     .css-reveal {
       display: none;
@@ -350,6 +411,26 @@
                 <span class="css-tooltip" role="tooltip">Появляется только стилями при hover/focus.</span>
               </span>
               <button type="button" class="btn btn--secondary" id="jsTooltipBtn" data-tooltip="Позиционируется скриптом и живет отдельным DOM-узлом.">JS tooltip</button>
+            </div>
+          </div>
+
+          <div class="state-group">
+            <h3 class="state-group__title">Попап при наведении</h3>
+            <div class="hover-popup-grid">
+              <span class="hover-popup-trigger">
+                <button type="button" class="btn" aria-describedby="cssHoverPopup">CSS popup</button>
+                <span class="hover-popup css-hover-popup" id="cssHoverPopup" role="tooltip">
+                  <span class="hover-popup__title">CSS-попап</span>
+                  <span class="hover-popup__text">Появляется при наведении на кнопку без единой строки JavaScript.</span>
+                  <span class="hover-popup__meta">:hover + :focus-within</span>
+                </span>
+              </span>
+              <button type="button" class="btn btn--secondary" id="jsHoverPopupBtn" aria-describedby="jsHoverPopup">JS popup</button>
+            </div>
+            <div class="hover-popup js-hover-popup" id="jsHoverPopup" role="tooltip" hidden>
+              <h4 class="hover-popup__title">JS-попап</h4>
+              <p class="hover-popup__text">Скрипт показывает блок при наведении, рассчитывает позицию и держит попап в пределах окна.</p>
+              <span class="hover-popup__meta">pointerenter / pointerleave</span>
             </div>
           </div>
 
@@ -792,6 +873,51 @@
     jsTooltipBtn.addEventListener('blur', hideJsTooltip);
     window.addEventListener('resize', () => {
       if (jsTooltip.classList.contains('is-visible')) positionJsTooltip();
+    });
+
+    const jsHoverPopupBtn = document.getElementById('jsHoverPopupBtn');
+    const jsHoverPopup = document.getElementById('jsHoverPopup');
+    let jsHoverPopupTimer = null;
+
+    function positionJsHoverPopup() {
+      const rect = jsHoverPopupBtn.getBoundingClientRect();
+      const popupRect = jsHoverPopup.getBoundingClientRect();
+      const left = Math.min(
+        Math.max(12, rect.left + rect.width / 2 - popupRect.width / 2),
+        window.innerWidth - popupRect.width - 12
+      );
+      const preferredTop = rect.top - popupRect.height - 12;
+      const fallbackTop = rect.bottom + 12;
+      const top = preferredTop > 12
+        ? preferredTop
+        : Math.min(fallbackTop, window.innerHeight - popupRect.height - 12);
+
+      jsHoverPopup.style.left = left + 'px';
+      jsHoverPopup.style.top = Math.max(12, top) + 'px';
+    }
+
+    function showJsHoverPopup() {
+      clearTimeout(jsHoverPopupTimer);
+      jsHoverPopup.hidden = false;
+      positionJsHoverPopup();
+      requestAnimationFrame(() => jsHoverPopup.classList.add('is-visible'));
+    }
+
+    function hideJsHoverPopup() {
+      jsHoverPopup.classList.remove('is-visible');
+      jsHoverPopupTimer = setTimeout(() => {
+        jsHoverPopup.hidden = true;
+      }, 140);
+    }
+
+    jsHoverPopupBtn.addEventListener('pointerenter', showJsHoverPopup);
+    jsHoverPopupBtn.addEventListener('focus', showJsHoverPopup);
+    jsHoverPopupBtn.addEventListener('pointerleave', hideJsHoverPopup);
+    jsHoverPopupBtn.addEventListener('blur', hideJsHoverPopup);
+    jsHoverPopup.addEventListener('pointerenter', () => clearTimeout(jsHoverPopupTimer));
+    jsHoverPopup.addEventListener('pointerleave', hideJsHoverPopup);
+    window.addEventListener('resize', () => {
+      if (!jsHoverPopup.hidden) positionJsHoverPopup();
     });
 
     // ========= Инициализация =========
